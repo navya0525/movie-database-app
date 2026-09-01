@@ -27,7 +27,7 @@ function Home() {
     if (!query.trim()) return;
     setError('');
     try {
-      const res = await axios.get('http://localhost:5000/api/movies/search', {
+      const res = await axios.get('https://movie-database-app-ie0o.onrender.com/api/movies/search', {
         params: { query, page: searchPage }
       });
       if (res.data.Response === 'False') {

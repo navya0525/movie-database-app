@@ -3,6 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 
+const API_BASE = 'https://movie-database-app-ie0o.onrender.com';
+
 function MovieDetail() {
   const { id } = useParams();
   const { token } = useAuth();
@@ -20,7 +22,7 @@ function MovieDetail() {
   useEffect(() => {
     const fetchMovie = async () => {
       try {
-        const res = await axios.get(`http://localhost:5000/api/movies/${id}`);
+        const res = await axios.get(`${API_BASE}/api/movies/${id}`);
         if (res.data.Response === 'False') {
           setError(res.data.Error);
           return;
@@ -29,7 +31,7 @@ function MovieDetail() {
 
         if (res.data.Genre) {
           const firstGenre = res.data.Genre.split(',')[0].trim();
-          const recRes = await axios.get('http://localhost:5000/api/movies/search', {
+          const recRes = await axios.get(`${API_BASE}/api/movies/search`, {
             params: { query: firstGenre, page: 1 }
           });
           if (recRes.data.Search) {
@@ -47,7 +49,7 @@ function MovieDetail() {
     if (!token) return;
     const fetchUserData = async () => {
       try {
-        const res = await axios.get('http://localhost:5000/api/user/me', authHeader);
+        const res = await axios.get(`${API_BASE}/api/user/me`, authHeader);
         setInWatchlist(res.data.watchlist.includes(id));
         const existingRating = res.data.ratings.find((r) => r.movieId === id);
         if (existingRating) setMyRating(existingRating.score);
@@ -62,7 +64,7 @@ function MovieDetail() {
   const toggleWatchlist = async () => {
     if (!token) return setMessage('Please login to use the watchlist.');
     try {
-      const res = await axios.post(`http://localhost:5000/api/user/watchlist/${id}`, {}, authHeader);
+      const res = await axios.post(`${API_BASE}/api/user/watchlist/${id}`, {}, authHeader);
       setInWatchlist(res.data.watchlist.includes(id));
     } catch (err) {
       setMessage('Failed to update watchlist.');
@@ -72,7 +74,7 @@ function MovieDetail() {
   const submitRating = async (score) => {
     if (!token) return setMessage('Please login to rate movies.');
     try {
-      await axios.post(`http://localhost:5000/api/user/rating/${id}`, { score }, authHeader);
+      await axios.post(`${API_BASE}/api/user/rating/${id}`, { score }, authHeader);
       setMyRating(score);
     } catch (err) {
       setMessage('Failed to save rating.');
@@ -84,7 +86,7 @@ function MovieDetail() {
     if (!token) return setMessage('Please login to write a review.');
     if (!reviewText.trim()) return;
     try {
-      const res = await axios.post(`http://localhost:5000/api/user/review/${id}`, { text: reviewText }, authHeader);
+      const res = await axios.post(`${API_BASE}/api/user/review/${id}`, { text: reviewText }, authHeader);
       setReviews(res.data.reviews.filter((r) => r.movieId === id));
       setReviewText('');
     } catch (err) {

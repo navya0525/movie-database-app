@@ -16,7 +16,7 @@ function Auth() {
     setError('');
     try {
       const endpoint = isLogin ? 'login' : 'register';
-      const res = await axios.post(`http://localhost:5000/api/auth/${endpoint}`, { email, password });
+      const res = await axios.post(`https://movie-database-app-ie0o.onrender.com/api/auth/${endpoint}`, { email, password });
       login(res.data.token, res.data.email);
       navigate('/');
     } catch (err) {
