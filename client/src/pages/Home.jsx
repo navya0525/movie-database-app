@@ -48,8 +48,8 @@ function Home() {
 
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto', padding: '20px', fontFamily: 'sans-serif' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1>🎬 Movie Database</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', gap: '20px' }}>
+        <h1 style={{ margin: 0 }}>🎬 Movie Database</h1>
         <NavAuth />
       </div>
 
@@ -75,31 +75,3 @@ function Home() {
             key={movie.imdbID}
             to={`/movie/${movie.imdbID}`}
             style={{ textAlign: 'center', textDecoration: 'none', color: 'inherit' }}
-          >
-            <img
-              src={movie.Poster !== 'N/A' ? movie.Poster : 'https://via.placeholder.com/150x220?text=No+Image'}
-              alt={movie.Title}
-              style={{ width: '100%', borderRadius: '8px' }}
-            />
-            <p style={{ fontSize: '14px', fontWeight: 'bold' }}>{movie.Title}</p>
-            <p style={{ fontSize: '12px', color: '#666' }}>{movie.Year}</p>
-          </Link>
-        ))}
-      </div>
-
-      {totalPages > 1 && (
-        <div style={{ marginTop: '20px', display: 'flex', gap: '10px', justifyContent: 'center' }}>
-          <button disabled={page <= 1} onClick={() => searchMovies(page - 1)}>
-            Previous
-          </button>
-          <span>Page {page} of {totalPages}</span>
-          <button disabled={page >= totalPages} onClick={() => searchMovies(page + 1)}>
-            Next
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export default Home;
