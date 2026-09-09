@@ -26,7 +26,44 @@ function Auth() {
 
   return (
     <div style={{ maxWidth: '400px', margin: '60px auto', padding: '20px', fontFamily: 'sans-serif' }}>
-      <h1>{isLogin ? 'Login' : 'Register'}</h1>
+      <div style={{ display: 'flex', marginBottom: '20px', borderBottom: '2px solid #eee' }}>
+        <button
+          onClick={() => { setIsLogin(true); setError(''); }}
+          style={{
+            flex: 1,
+            padding: '12px',
+            border: 'none',
+            background: 'none',
+            fontSize: '16px',
+            fontWeight: isLogin ? 'bold' : 'normal',
+            color: isLogin ? '#2ecc71' : '#999',
+            borderBottom: isLogin ? '2px solid #2ecc71' : '2px solid transparent',
+            marginBottom: '-2px',
+            cursor: 'pointer'
+          }}
+        >
+          Login
+        </button>
+        <button
+          onClick={() => { setIsLogin(false); setError(''); }}
+          style={{
+            flex: 1,
+            padding: '12px',
+            border: 'none',
+            background: 'none',
+            fontSize: '16px',
+            fontWeight: !isLogin ? 'bold' : 'normal',
+            color: !isLogin ? '#2ecc71' : '#999',
+            borderBottom: !isLogin ? '2px solid #2ecc71' : '2px solid transparent',
+            marginBottom: '-2px',
+            cursor: 'pointer'
+          }}
+        >
+          Register
+        </button>
+      </div>
+
+      <h1 style={{ fontSize: '22px' }}>{isLogin ? 'Login to your account' : 'Create an account'}</h1>
       <form onSubmit={handleSubmit}>
         <input
           type="email"
@@ -34,7 +71,7 @@ function Auth() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          style={{ width: '100%', padding: '10px', marginBottom: '10px' }}
+          style={{ width: '100%', padding: '10px', marginBottom: '10px', boxSizing: 'border-box' }}
         />
         <input
           type="password"
@@ -42,16 +79,13 @@ function Auth() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          style={{ width: '100%', padding: '10px', marginBottom: '10px' }}
+          style={{ width: '100%', padding: '10px', marginBottom: '10px', boxSizing: 'border-box' }}
         />
         {error && <p style={{ color: 'red' }}>{error}</p>}
-        <button type="submit" style={{ width: '100%', padding: '10px' }}>
+        <button type="submit" style={{ width: '100%', padding: '10px', backgroundColor: '#2ecc71', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
           {isLogin ? 'Login' : 'Register'}
         </button>
       </form>
-      <p style={{ marginTop: '10px', cursor: 'pointer', color: 'blue' }} onClick={() => setIsLogin(!isLogin)}>
-        {isLogin ? "Don't have an account? Register" : 'Already have an account? Login'}
-      </p>
     </div>
   );
 }
