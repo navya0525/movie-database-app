@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import axios from 'axios';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 function Auth() {
@@ -86,6 +86,7 @@ function Auth() {
           {isLogin ? 'Login' : 'Register'}
         </button>
       </form>
+      {isLogin && <p style={{ marginTop: '10px' }}><Link to="/forgot-password">Forgot password?</Link></p>}
     </div>
   );
 }
