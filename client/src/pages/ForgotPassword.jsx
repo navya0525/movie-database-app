@@ -6,16 +6,16 @@ const API_BASE = 'https://movie-database-app-ie0o.onrender.com';
 
 function ForgotPassword() {
   const [email, setEmail] = useState('');
-  const [resetLink, setResetLink] = useState('');
+  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setResetLink('');
+    setMessage('');
     try {
       const res = await axios.post(`${API_BASE}/api/auth/forgot-password`, { email });
-      setResetLink(res.data.resetLink);
+      setMessage(res.data.message || 'Reset link sent! Check your email.');
     } catch (err) {
       setError(err.response?.data?.error || 'Something went wrong');
     }
@@ -34,17 +34,11 @@ function ForgotPassword() {
           style={{ width: '100%', padding: '10px', marginBottom: '10px', boxSizing: 'border-box' }}
         />
         {error && <p style={{ color: 'red' }}>{error}</p>}
+        {message && <p style={{ color: 'green' }}>{message}</p>}
         <button type="submit" style={{ width: '100%', padding: '10px', backgroundColor: '#2ecc71', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
           Send Reset Link
         </button>
       </form>
-
-      {resetLink && (
-        <div style={{ marginTop: '20px', padding: '10px', backgroundColor: '#f0f9f4', borderRadius: '4px' }}>
-          <p style={{ fontSize: '14px' }}>Since this demo has no email server, here's your reset link:</p>
-          <Link to={resetLink} style={{ wordBreak: 'break-all' }}>{resetLink}</Link>
-        </div>
-      )}
 
       <p style={{ marginTop: '15px' }}><Link to="/auth">Back to Login</Link></p>
     </div>

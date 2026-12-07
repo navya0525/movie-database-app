@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const User = require('../models/User');
+const sendResetEmail = require('../utils/sendEmail');
 const router = express.Router();
 
 // Register
@@ -43,7 +44,7 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// Forgot password - generate a reset token
+// Forgot password - generate token and email the reset link
 router.post('/forgot-password', async (req, res) => {
   const { email } = req.body;
   try {
@@ -55,9 +56,13 @@ router.post('/forgot-password', async (req, res) => {
     user.resetTokenExpiry = Date.now() + 3600000;
     await user.save();
 
-    res.json({ resetLink: `/reset-password/${token}` });
+    const resetLink = `https://movie-database-app-vert.vercel.app/reset-password/${token}`;
+    await sendResetEmail(user.email, resetLink);
+
+    res.json({ message: 'Reset link sent to your email' });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to process request' });
+    console.error(err);
+    res.status(500).json({ error: 'Failed to send reset email' });
   }
 });
 
