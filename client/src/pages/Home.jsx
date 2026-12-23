@@ -7,8 +7,9 @@ function NavAuth() {
   const { email, logout } = useAuth();
   if (email) {
     return (
-      <div>
-        <span style={{ marginRight: '10px' }}>👤 {email}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <RouterLink to="/watchlist">My Watchlist</RouterLink>
+        <span>👤 {email}</span>
         <button onClick={logout}>Logout</button>
       </div>
     );
