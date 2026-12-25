@@ -1,9 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
+import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
+import '../pages.css';
 
 const API_BASE = 'https://movie-database-app-ie0o.onrender.com';
+
+const NO_POSTER =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="100%" height="100%" fill="#f3f4f6"/><text x="50%" y="50%" fill="#9ca3af" font-family="sans-serif" font-size="20" text-anchor="middle">No poster</text></svg>'
+  );
 
 function MovieDetail() {
   const { id } = useParams();
@@ -16,26 +24,34 @@ function MovieDetail() {
   const [reviewText, setReviewText] = useState('');
   const [reviews, setReviews] = useState([]);
   const [message, setMessage] = useState('');
+  const [needLogin, setNeedLogin] = useState(false);
 
   const authHeader = { headers: { Authorization: `Bearer ${token}` } };
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+    setMovie(null);
+    setRecommendations([]);
+    setError('');
+    setMessage('');
+    setNeedLogin(false);
+
     const fetchMovie = async () => {
       try {
         const res = await axios.get(`${API_BASE}/api/movies/${id}`);
         if (res.data.Response === 'False') {
-          setError(res.data.Error);
+          setError(res.data.Error || 'Movie not found.');
           return;
         }
         setMovie(res.data);
 
-        if (res.data.Genre) {
+        if (res.data.Genre && res.data.Genre !== 'N/A') {
           const firstGenre = res.data.Genre.split(',')[0].trim();
           const recRes = await axios.get(`${API_BASE}/api/movies/search`, {
-            params: { query: firstGenre, page: 1 }
+            params: { query: firstGenre, page: 1 },
           });
           if (recRes.data.Search) {
-            setRecommendations(recRes.data.Search.filter((m) => m.imdbID !== id).slice(0, 5));
+            setRecommendations(recRes.data.Search.filter((m) => m.imdbID !== id).slice(0, 6));
           }
         }
       } catch (err) {
@@ -46,13 +62,16 @@ function MovieDetail() {
   }, [id]);
 
   useEffect(() => {
+    setInWatchlist(false);
+    setMyRating(0);
+    setReviews([]);
     if (!token) return;
     const fetchUserData = async () => {
       try {
         const res = await axios.get(`${API_BASE}/api/user/me`, authHeader);
         setInWatchlist(res.data.watchlist.includes(id));
-        const existingRating = res.data.ratings.find((r) => r.movieId === id);
-        if (existingRating) setMyRating(existingRating.score);
+        const existing = res.data.ratings.find((r) => r.movieId === id);
+        if (existing) setMyRating(existing.score);
         setReviews(res.data.reviews.filter((r) => r.movieId === id));
       } catch (err) {
         console.error('Failed to load user data');
@@ -61,21 +80,28 @@ function MovieDetail() {
     fetchUserData();
   }, [id, token]);
 
+  const requireLogin = () => {
+    setNeedLogin(true);
+    setMessage('');
+  };
+
   const toggleWatchlist = async () => {
-    if (!token) return setMessage('Please login to use the watchlist.');
+    if (!token) return requireLogin();
     try {
       const res = await axios.post(`${API_BASE}/api/user/watchlist/${id}`, {}, authHeader);
       setInWatchlist(res.data.watchlist.includes(id));
+      setNeedLogin(false);
     } catch (err) {
       setMessage('Failed to update watchlist.');
     }
   };
 
   const submitRating = async (score) => {
-    if (!token) return setMessage('Please login to rate movies.');
+    if (!token) return requireLogin();
     try {
       await axios.post(`${API_BASE}/api/user/rating/${id}`, { score }, authHeader);
       setMyRating(score);
+      setNeedLogin(false);
     } catch (err) {
       setMessage('Failed to save rating.');
     }
@@ -83,101 +109,165 @@ function MovieDetail() {
 
   const submitReview = async (e) => {
     e.preventDefault();
-    if (!token) return setMessage('Please login to write a review.');
+    if (!token) return requireLogin();
     if (!reviewText.trim()) return;
     try {
-      const res = await axios.post(`${API_BASE}/api/user/review/${id}`, { text: reviewText }, authHeader);
+      const res = await axios.post(
+        `${API_BASE}/api/user/review/${id}`,
+        { text: reviewText },
+        authHeader
+      );
       setReviews(res.data.reviews.filter((r) => r.movieId === id));
       setReviewText('');
+      setNeedLogin(false);
     } catch (err) {
       setMessage('Failed to submit review.');
     }
   };
 
-  if (error) return <div style={{ padding: '20px' }}><p style={{ color: 'red' }}>{error}</p><Link to="/">Back to search</Link></div>;
-  if (!movie) return <div style={{ padding: '20px' }}>Loading...</div>;
+  if (error) {
+    return (
+      <div>
+        <Navbar />
+        <main className="container">
+          <p className="status error">{error}</p>
+          <Link to="/" className="back">← Back to search</Link>
+        </main>
+      </div>
+    );
+  }
+
+  if (!movie) {
+    return (
+      <div>
+        <Navbar />
+        <main className="container">
+          <p className="status">Loading...</p>
+        </main>
+      </div>
+    );
+  }
+
+  const meta = [movie.Year, movie.Runtime, movie.Rated]
+    .filter((v) => v && v !== 'N/A')
+    .join(' · ');
+  const genres =
+    movie.Genre && movie.Genre !== 'N/A' ? movie.Genre.split(',').map((g) => g.trim()) : [];
 
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto', padding: '20px', fontFamily: 'sans-serif' }}>
-      <Link to="/">← Back to search</Link>
-      <div style={{ display: 'flex', gap: '20px', marginTop: '20px' }}>
-        <img
-          src={movie.Poster !== 'N/A' ? movie.Poster : 'https://via.placeholder.com/200x300?text=No+Image'}
-          alt={movie.Title}
-          style={{ width: '200px', borderRadius: '8px' }}
-        />
-        <div>
-          <h1>{movie.Title} ({movie.Year})</h1>
-          <p><strong>Genre:</strong> {movie.Genre}</p>
-          <p><strong>Director:</strong> {movie.Director}</p>
-          <p><strong>Actors:</strong> {movie.Actors}</p>
-          <p><strong>IMDb Rating:</strong> ⭐ {movie.imdbRating}</p>
-          <p>{movie.Plot}</p>
+    <div>
+      <Navbar />
+      <main className="container">
+        <Link to="/" className="back">← Back to search</Link>
 
-          <button
-            onClick={toggleWatchlist}
-            style={{ padding: '8px 16px', marginTop: '10px', backgroundColor: inWatchlist ? '#e74c3c' : '#2ecc71', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-          >
-            {inWatchlist ? '✓ In Watchlist (remove)' : '+ Add to Watchlist'}
-          </button>
+        <div className="detail">
+          <img
+            className="detail-poster"
+            src={movie.Poster !== 'N/A' ? movie.Poster : NO_POSTER}
+            alt={movie.Title}
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = NO_POSTER;
+            }}
+          />
 
-          <div style={{ marginTop: '15px' }}>
-            <strong>Your Rating: </strong>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <span
-                key={star}
-                onClick={() => submitRating(star)}
-                style={{ cursor: 'pointer', fontSize: '20px', color: star <= myRating ? '#f39c12' : '#ccc' }}
+          <div>
+            <h1>{movie.Title}</h1>
+            <p className="meta">{meta}</p>
+
+            {genres.length > 0 && (
+              <div className="chips">
+                {genres.map((g) => (
+                  <span key={g} className="chip">{g}</span>
+                ))}
+              </div>
+            )}
+
+            {movie.Plot && movie.Plot !== 'N/A' && <p className="plot">{movie.Plot}</p>}
+
+            <div className="facts">
+              <p><strong>Director:</strong> {movie.Director}</p>
+              <p><strong>Actors:</strong> {movie.Actors}</p>
+              <p><strong>IMDb rating:</strong> ⭐ {movie.imdbRating}</p>
+            </div>
+
+            <div className="actions">
+              <button
+                className={`btn ${inWatchlist ? 'outline' : ''}`}
+                onClick={toggleWatchlist}
               >
-                ★
-              </span>
-            ))}
+                {inWatchlist ? '✓ In watchlist (remove)' : '+ Add to Watchlist'}
+              </button>
+
+              <div>
+                <span className="rating-label">Your rating:</span>
+                <span className="stars">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <span
+                      key={star}
+                      className={star <= myRating ? 'on' : ''}
+                      onClick={() => submitRating(star)}
+                    >
+                      ★
+                    </span>
+                  ))}
+                </span>
+              </div>
+            </div>
+
+            {needLogin && (
+              <p className="notice">
+                Please <Link to="/auth">log in</Link> to do that.
+              </p>
+            )}
+            {message && <p className="notice">{message}</p>}
           </div>
-
-          {message && <p style={{ color: 'red', fontSize: '14px' }}>{message}</p>}
         </div>
-      </div>
 
-      <div style={{ marginTop: '30px' }}>
-        <h2>Reviews</h2>
-        <form onSubmit={submitReview} style={{ marginBottom: '15px' }}>
+        <h2 className="section-title">Reviews</h2>
+        <form onSubmit={submitReview}>
           <textarea
+            className="review-box"
             value={reviewText}
             onChange={(e) => setReviewText(e.target.value)}
             placeholder="Write your review..."
-            style={{ width: '100%', minHeight: '80px', padding: '8px' }}
           />
-          <button type="submit" style={{ padding: '8px 16px', marginTop: '5px' }}>Submit Review</button>
+          <button className="btn" type="submit">Submit review</button>
         </form>
+
         {reviews.length === 0 ? (
-          <p style={{ color: '#666' }}>No reviews yet.</p>
+          <p className="page-sub" style={{ marginTop: '14px' }}>No reviews yet.</p>
         ) : (
           reviews.map((rev, i) => (
-            <div key={i} style={{ borderBottom: '1px solid #eee', padding: '10px 0' }}>
+            <div key={i} className="review">
               <p>{rev.text}</p>
-              <p style={{ fontSize: '12px', color: '#999' }}>{new Date(rev.createdAt).toLocaleDateString()}</p>
+              <small>{new Date(rev.createdAt).toLocaleDateString()}</small>
             </div>
           ))
         )}
-      </div>
 
-      {recommendations.length > 0 && (
-        <div style={{ marginTop: '30px' }}>
-          <h2>You might also like</h2>
-          <div style={{ display: 'flex', gap: '15px', overflowX: 'auto' }}>
-            {recommendations.map((rec) => (
-              <Link key={rec.imdbID} to={`/movie/${rec.imdbID}`} style={{ textDecoration: 'none', color: 'inherit', flex: '0 0 120px' }}>
-                <img
-                  src={rec.Poster !== 'N/A' ? rec.Poster : 'https://via.placeholder.com/120x180?text=No+Image'}
-                  alt={rec.Title}
-                  style={{ width: '100%', borderRadius: '6px' }}
-                />
-                <p style={{ fontSize: '12px' }}>{rec.Title}</p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
+        {recommendations.length > 0 && (
+          <>
+            <h2 className="section-title">You might also like</h2>
+            <div className="rec-row">
+              {recommendations.map((rec) => (
+                <Link key={rec.imdbID} to={`/movie/${rec.imdbID}`} className="card">
+                  <img
+                    src={rec.Poster !== 'N/A' ? rec.Poster : NO_POSTER}
+                    alt={rec.Title}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = NO_POSTER;
+                    }}
+                  />
+                  <p className="card-title">{rec.Title}</p>
+                  <p className="card-year">{rec.Year}</p>
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+      </main>
     </div>
   );
 }
