@@ -1,9 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
+import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
+import '../pages.css';
 
 const API_BASE = 'https://movie-database-app-ie0o.onrender.com';
+
+const NO_POSTER =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="100%" height="100%" fill="#f3f4f6"/><text x="50%" y="50%" fill="#9ca3af" font-family="sans-serif" font-size="20" text-anchor="middle">No poster</text></svg>'
+  );
 
 function Watchlist() {
   const { token } = useAuth();
@@ -22,8 +30,8 @@ function Watchlist() {
           headers: { Authorization: `Bearer ${token}` },
         });
         const details = await Promise.all(
-          me.data.watchlist.map((id) =>
-            axios.get(`${API_BASE}/api/movies/${id}`).then((r) => r.data)
+          me.data.watchlist.map((movieId) =>
+            axios.get(`${API_BASE}/api/movies/${movieId}`).then((r) => r.data)
           )
         );
         setMovies(details.filter((m) => m.Response !== 'False'));
@@ -37,36 +45,47 @@ function Watchlist() {
   }, [token]);
 
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto', padding: '20px', fontFamily: 'sans-serif' }}>
-      <Link to="/">← Back to search</Link>
-      <h1>My Watchlist</h1>
+    <div>
+      <Navbar />
+      <main className="container">
+        <Link to="/" className="back">← Back to search</Link>
+        <div className="results-head">
+          <h1 className="page-title">My Watchlist</h1>
+          {token && !loading && !error && <span className="count">{movies.length} movies</span>}
+        </div>
 
-      {!token && (
-        <p>Please <Link to="/auth">log in</Link> to see your watchlist.</p>
-      )}
-      {token && loading && <p>Loading...</p>}
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      {token && !loading && !error && movies.length === 0 && (
-        <p style={{ color: '#666' }}>Your watchlist is empty. Search for a movie and click "Add to Watchlist".</p>
-      )}
+        {!token && (
+          <p className="status">
+            Please <Link to="/auth">log in</Link> to see your watchlist.
+          </p>
+        )}
+        {token && loading && <p className="status">Loading your watchlist...</p>}
+        {error && <p className="status error">{error}</p>}
+        {token && !loading && !error && movies.length === 0 && (
+          <p className="status">
+            Your watchlist is empty. Search for a movie and click "Add to Watchlist".
+          </p>
+        )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '15px' }}>
-        {movies.map((movie) => (
-          <Link
-            key={movie.imdbID}
-            to={`/movie/${movie.imdbID}`}
-            style={{ textAlign: 'center', textDecoration: 'none', color: 'inherit' }}
-          >
-            <img
-              src={movie.Poster !== 'N/A' ? movie.Poster : 'https://via.placeholder.com/150x220?text=No+Image'}
-              alt={movie.Title}
-              style={{ width: '100%', borderRadius: '8px' }}
-            />
-            <p style={{ fontSize: '14px', fontWeight: 'bold' }}>{movie.Title}</p>
-            <p style={{ fontSize: '12px', color: '#666' }}>{movie.Year}</p>
-          </Link>
-        ))}
-      </div>
+        {movies.length > 0 && (
+          <div className="grid">
+            {movies.map((movie) => (
+              <Link key={movie.imdbID} to={`/movie/${movie.imdbID}`} className="card">
+                <img
+                  src={movie.Poster !== 'N/A' ? movie.Poster : NO_POSTER}
+                  alt={movie.Title}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = NO_POSTER;
+                  }}
+                />
+                <p className="card-title">{movie.Title}</p>
+                <p className="card-year">{movie.Year}</p>
+              </Link>
+            ))}
+          </div>
+        )}
+      </main>
     </div>
   );
 }

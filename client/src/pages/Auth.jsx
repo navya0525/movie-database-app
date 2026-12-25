@@ -1,91 +1,87 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
+import '../pages.css';
+
+const API_BASE = 'https://movie-database-app-ie0o.onrender.com';
 
 function Auth() {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setLoading(true);
     try {
       const endpoint = isLogin ? 'login' : 'register';
-      const res = await axios.post(`https://movie-database-app-ie0o.onrender.com/api/auth/${endpoint}`, { email, password });
+      const res = await axios.post(`${API_BASE}/api/auth/${endpoint}`, { email, password });
       login(res.data.token, res.data.email);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong');
+      setError(err.response?.data?.error || 'Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
-  return (
-    <div style={{ maxWidth: '400px', margin: '60px auto', padding: '20px', fontFamily: 'sans-serif' }}>
-      <div style={{ display: 'flex', marginBottom: '20px', borderBottom: '2px solid #eee' }}>
-        <button
-          onClick={() => { setIsLogin(true); setError(''); }}
-          style={{
-            flex: 1,
-            padding: '12px',
-            border: 'none',
-            background: 'none',
-            fontSize: '16px',
-            fontWeight: isLogin ? 'bold' : 'normal',
-            color: isLogin ? '#2ecc71' : '#999',
-            borderBottom: isLogin ? '2px solid #2ecc71' : '2px solid transparent',
-            marginBottom: '-2px',
-            cursor: 'pointer'
-          }}
-        >
-          Login
-        </button>
-        <button
-          onClick={() => { setIsLogin(false); setError(''); }}
-          style={{
-            flex: 1,
-            padding: '12px',
-            border: 'none',
-            background: 'none',
-            fontSize: '16px',
-            fontWeight: !isLogin ? 'bold' : 'normal',
-            color: !isLogin ? '#2ecc71' : '#999',
-            borderBottom: !isLogin ? '2px solid #2ecc71' : '2px solid transparent',
-            marginBottom: '-2px',
-            cursor: 'pointer'
-          }}
-        >
-          Register
-        </button>
-      </div>
+  const switchTab = (toLogin) => {
+    setIsLogin(toLogin);
+    setError('');
+  };
 
-      <h1 style={{ fontSize: '22px' }}>{isLogin ? 'Login to your account' : 'Create an account'}</h1>
-      <form onSubmit={handleSubmit}>
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          style={{ width: '100%', padding: '10px', marginBottom: '10px', boxSizing: 'border-box' }}
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          style={{ width: '100%', padding: '10px', marginBottom: '10px', boxSizing: 'border-box' }}
-        />
-        {error && <p style={{ color: 'red' }}>{error}</p>}
-        <button type="submit" style={{ width: '100%', padding: '10px', backgroundColor: '#2ecc71', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-          {isLogin ? 'Login' : 'Register'}
-        </button>
-      </form>
+  return (
+    <div>
+      <Navbar />
+      <main className="container">
+        <div className="auth-card">
+          <div className="tabs">
+            <button className={`tab ${isLogin ? 'active' : ''}`} onClick={() => switchTab(true)}>
+              Login
+            </button>
+            <button className={`tab ${!isLogin ? 'active' : ''}`} onClick={() => switchTab(false)}>
+              Register
+            </button>
+          </div>
+
+          <h1 className="auth-title">{isLogin ? 'Login to your account' : 'Create an account'}</h1>
+
+          <form onSubmit={handleSubmit}>
+            <input
+              className="field"
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <input
+              className="field"
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            {error && <p className="notice">{error}</p>}
+            <button className="btn full" type="submit" disabled={loading}>
+              {loading ? 'Please wait...' : isLogin ? 'Login' : 'Register'}
+            </button>
+            {loading && (
+              <p className="page-sub" style={{ marginTop: '10px' }}>
+                The first request can take up to a minute while the server wakes up.
+              </p>
+            )}
+          </form>
+        </div>
+      </main>
     </div>
   );
 }
