@@ -5,6 +5,12 @@ import Navbar from '../components/Navbar';
 
 const API_BASE = 'https://movie-database-app-ie0o.onrender.com';
 
+const NO_POSTER =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="100%" height="100%" fill="#f3f4f6"/><text x="50%" y="50%" fill="#9ca3af" font-family="sans-serif" font-size="20" text-anchor="middle">No poster</text></svg>'
+  );
+
 function Home() {
   const [query, setQuery] = useState('');
   const [searchedFor, setSearchedFor] = useState('');
@@ -79,8 +85,12 @@ function Home() {
               <Link key={movie.imdbID} to={`/movie/${movie.imdbID}`} className="card">
                 <img
                   loading="lazy"
-                  src={movie.Poster !== 'N/A' ? movie.Poster : 'https://via.placeholder.com/300x450?text=No+Image'}
+                  src={movie.Poster !== 'N/A' ? movie.Poster : NO_POSTER}
                   alt={movie.Title}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = NO_POSTER;
+                  }}
                 />
                 <p className="card-title">{movie.Title}</p>
                 <p className="card-year">{movie.Year}</p>
